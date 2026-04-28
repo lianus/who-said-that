@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Who Said That? 🎭</title>
+  <style>
+    /* ── tokens ── */
+    :root {
+      --bg:    #09090f;
+      --s1:    #12121e;
+      --s2:    #1a1a2e;
+      --s3:    #22223a;
+      --line:  rgba(255,255,255,0.07);
+      --a:     #7c3aed;
+      --a2:    #ec4899;
+      --ok:    #10b981;
+      --fail:  #ef4444;
+      --warn:  #f59e0b;
+      --txt:   #f1f5f9;
+      --muted: #64748b;
+      --r:     14px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg); color: var(--txt);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ── screens ── */
+    .screen { display: none; min-height: 100dvh; padding: 20px; }
+    .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadein .2s ease; }
+    @keyframes fadein { from { opacity:0; transform:translateY(6px); } to { opacity:1; } }
+
+    /* ── card ── */
+    .card {
+      background: var(--s1); border: 1px solid var(--line);
+      border-radius: var(--r); padding: 28px 24px;
+      width: 100%; max-width: 440px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.4);
+    }
+
+    /* ── typography ── */
+    h1 { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg,#a78bfa,#ec4899); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    h2 { font-size: 1.35rem; font-weight: 700; }
+    .subtitle { color: var(--muted); margin-top: 6px; font-size: .9rem; }
+    .muted { color: var(--muted); }
+    .center { text-align: center; }
+
+    /* ── logo ── */
+    .logo { font-size: 54px; display: block; text-align: center; margin-bottom: 8px; animation: bob 3s ease-in-out infinite; }
+    @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+    /* ── form ── */
+    .form-group { margin-top: 18px; }
+    label { display:block; font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+    input[type=text], textarea {
+      width:100%; background:var(--s2); border:1px solid var(--line);
+      border-radius:10px; color:var(--txt); font-size:1rem;
+      padding:11px 14px; outline:none; font-family:inherit;
+      transition:border-color .15s;
+    }
+    input:focus, textarea:focus { border-color:var(--a); box-shadow:0 0 0 3px rgba(124,58,237,.18); }
+    textarea { resize:none; }
+    .char-count { text-align:right; font-size:.75rem; color:var(--muted); margin-top:3px; }
+
+    /* ── buttons ── */
+    .btn {
+      display:block; width:100%; padding:13px 20px;
+      border:none; border-radius:10px; font-size:1rem; font-weight:700;
+      cursor:pointer; font-family:inherit; margin-top:12px;
+      transition:transform .12s, box-shadow .12s, opacity .12s;
+    }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .btn:not(:disabled):hover { transform:translateY(-1px); }
+    .btn:not(:disabled):active { transform:none; }
+    .btn-primary { background:linear-gradient(135deg,var(--a),var(--a2)); color:#fff; box-shadow:0 4px 18px rgba(124,58,237,.3); }
+    .btn-primary:not(:disabled):hover { box-shadow:0 6px 24px rgba(124,58,237,.5); }
+    .btn-ghost { background:var(--s2); color:var(--txt); border:1px solid var(--line); }
+    .btn-ghost:not(:disabled):hover { border-color:var(--a); }
+    .btn-sm { padding:8px 14px; font-size:.85rem; }
+    .btn-danger { background:#3f1010; color:#fca5a5; border:1px solid #7f2020; }
+
+    /* ── or divider ── */
+    .or { display:flex; align-items:center; gap:10px; margin:14px 0; color:var(--muted); font-size:.82rem; }
+    .or::before,.or::after { content:''; flex:1; height:1px; background:var(--line); }
+
+    /* ── progress ── */
+    .prog-wrap { height:4px; background:var(--s2); border-radius:99px; overflow:hidden; margin-bottom:18px; }
+    .prog-fill  { height:100%; background:linear-gradient(90deg,var(--a),var(--a2)); border-radius:99px; transition:width .35s ease; }
+
+    /* ── survey ── */
+    .survey-count { font-size:.78rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px; }
+    .survey-q     { font-size:1.2rem; font-weight:700; line-height:1.4; margin-bottom:14px; }
+
+    /* ── waiting ── */
+    .spinner { width:42px; height:42px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--a); animation:spin 1s linear infinite; margin:0 auto 14px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .players-grid { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:18px; max-height:220px; overflow-y:auto; }
+    .player-bubble { display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:99px; border:1px solid transparent; font-size:.88rem; font-weight:600; background:var(--s2); }
+    .bubble-check { color:var(--ok); font-size:.8rem; }
+    .share-box { background:var(--s2); border:1px solid var(--line); border-radius:10px; padding:9px 12px; font-size:.72rem; word-break:break-all; color:var(--muted); cursor:pointer; margin-top:8px; transition:border-color .15s; }
+    .share-box:hover { border-color:var(--a); }
+    .host-section { background:rgba(124,58,237,.07); border:1px dashed rgba(124,58,237,.3); border-radius:var(--r); padding:14px; margin-top:16px; }
+    .host-badge { font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--a); margin-bottom:6px; }
+
+    /* ── GAME SCREEN ── */
+    #screen-game { justify-content:flex-start; overflow-y:auto; padding-top:14px; padding-bottom:20px; }
+    .game-wrap { width:100%; max-width:540px; display:flex; flex-direction:column; gap:12px; }
+
+    .game-header { display:flex; align-items:center; justify-content:space-between; background:var(--s1); border:1px solid var(--line); border-radius:var(--r); padding:11px 16px; }
+    .round-lbl { font-size:.82rem; color:var(--muted); font-weight:700; }
+    .timer { font-size:1.5rem; font-weight:900; width:50px; height:50px; border-radius:50%; border:3px solid var(--a); display:flex; align-items:center; justify-content:center; transition:border-color .2s, color .2s; }
+    .timer.urgent { border-color:var(--fail); color:var(--fail); animation:pulse .55s ease infinite alternate; }
+    @keyframes pulse { to { transform:scale(1.1); } }
+    .my-score { font-size:.88rem; font-weight:700; color:var(--muted); }
+    .my-score span { color:var(--a2); }
+
+    .question-banner { background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(236,72,153,.08)); border:1px solid rgba(124,58,237,.2); border-radius:var(--r); padding:14px 18px; font-size:1.05rem; font-weight:700; line-height:1.4; text-align:center; }
+
+    /* ── match list (game) ── */
+    .match-list { display:flex; flex-direction:column; gap:8px; }
+    .match-row {
+      display:grid; grid-template-columns:1fr auto;
+      align-items:center; gap:10px;
+      background:var(--s2); border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px;
+    }
+    .match-num { font-size:.72rem; font-weight:800; color:var(--muted); margin-bottom:2px; }
+    .match-text { font-size:.95rem; font-weight:600; line-height:1.4; }
+
+    .match-slot {
+      width:72px; min-height:68px;
+      border:2px dashed var(--line); border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0; transition:border-color .15s, background .15s;
+      cursor:default;
+    }
+    .match-slot.drag-over { border-color:var(--a); background:rgba(124,58,237,.1); }
+    .match-slot.filled    { border-style:solid; border-color:rgba(255,255,255,.15); }
+    .slot-placeholder { font-size:1.4rem; color:var(--line); }
+
+    /* mini player card inside a slot */
+    .mini-card {
+      display:flex; flex-direction:column; align-items:center; gap:2px;
+      padding:4px 2px; width:100%;
+      cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none;
+    }
+    .mini-card:active { cursor:grabbing; }
+    .mini-emoji { font-size:1.5rem; line-height:1; }
+    .mini-name  { font-size:.65rem; font-weight:700; text-align:center; max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    /* ── player pool ── */
+    .pool-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+    .player-pool {
+      display:flex; flex-wrap:wrap; gap:8px; justify-content:center;
+      min-height:64px; background:var(--s1); border:1px dashed var(--line);
+      border-radius:var(--r); padding:10px;
+      transition:border-color .15s, background .15s;
+    }
+    .player-pool.drag-over { border-color:var(--a); background:rgba(124,58,237,.06); }
+    .player-pool.empty-hint::after { content:'All matched!'; color:var(--ok); font-size:.85rem; font-weight:700; align-self:center; }
+
+    /* pool player card */
+    .pool-card {
+      --pc: #7c3aed;
+      background:var(--s2);
+      border:2px solid color-mix(in srgb,var(--pc) 35%,transparent);
+      border-radius:10px; padding:10px 8px; width:76px;
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none;
+      transition:transform .1s, box-shadow .1s;
+      font-size:.78rem; font-weight:700;
+    }
+    .pool-card:hover  { transform:translateY(-2px); box-shadow:0 4px 14px color-mix(in srgb,var(--pc) 35%,transparent); }
+    .pool-card:active { cursor:grabbing; }
+    .pool-emoji { font-size:1.7rem; line-height:1; }
+    .pool-name  { text-align:center; max-width:68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    /* drag ghost */
+    .drag-ghost {
+      position:fixed !important; pointer-events:none; z-index:9999;
+      transform:rotate(-3deg) scale(1.07) !important;
+      box-shadow:0 12px 40px rgba(0,0,0,.55) !important;
+      opacity:.92 !important;
+    }
+    .being-dragged { opacity:.2 !important; }
+
+    /* ── REVEAL SCREEN ── */
+    #screen-reveal { justify-content:flex-start; overflow-y:auto; padding-top:16px; padding-bottom:20px; }
+    .reveal-wrap { width:100%; max-width:520px; display:flex; flex-direction:column; gap:12px; }
+    .reveal-header { text-align:center; }
+    .reveal-q { font-size:1.05rem; font-weight:700; text-align:center; background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(236,72,153,.08)); border:1px solid rgba(124,58,237,.2); border-radius:var(--r); padding:13px 16px; line-height:1.4; }
+
+    /* reveal answer rows */
+    .reveal-row {
+      background:var(--s2); border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px;
+      display:grid; grid-template-columns:1fr auto auto;
+      align-items:center; gap:10px;
+      animation:slidein .3s ease both;
+    }
+    @keyframes slidein { from { opacity:0; transform:translateX(-8px); } to { opacity:1; } }
+    .reveal-answer-text { font-size:.92rem; font-weight:600; line-height:1.35; }
+    .reveal-owner { display:flex; align-items:center; gap:5px; font-size:.85rem; font-weight:700; white-space:nowrap; }
+    .reveal-owner-emoji { font-size:1.2rem; }
+    .reveal-verdict { font-size:.82rem; font-weight:800; white-space:nowrap; text-align:right; }
+    .verdict-ok   { color:var(--ok); }
+    .verdict-fail { color:var(--fail); }
+    .verdict-own  { color:var(--muted); font-style:italic; }
+
+    .round-pts { text-align:center; font-size:1.1rem; font-weight:800; color:var(--a2); }
+
+    /* ── all-answers summary ── */
+    .all-answers-section { display:flex; flex-direction:column; gap:8px; }
+    .all-answers-header  { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); padding-top:4px; border-top:1px solid var(--line); }
+    .all-answer-card {
+      display:flex; align-items:flex-start; gap:12px;
+      background:var(--s1); border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px;
+      animation:slidein .3s ease both;
+    }
+    .aac-avatar { font-size:1.8rem; line-height:1; flex-shrink:0; }
+    .aac-body   { display:flex; flex-direction:column; gap:2px; }
+    .aac-name   { font-size:.78rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+    .aac-text   { font-size:.97rem; font-weight:600; line-height:1.4; }
+
+    /* ── FINAL SCREEN ── */
+    .podium { width:100%; max-width:420px; display:flex; flex-direction:column; gap:8px; }
+
+    .final-all-answers { width:100%; max-width:520px; margin-top:28px; display:flex; flex-direction:column; gap:20px; }
+    .faq-block { display:flex; flex-direction:column; gap:8px; }
+    .faq-question { font-size:.8rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--a); background:rgba(124,58,237,.1); border:1px solid rgba(124,58,237,.2); border-radius:10px; padding:9px 14px; }
+    .faq-answer-card {
+      display:flex; align-items:flex-start; gap:12px;
+      background:var(--s2); border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px;
+      animation:slidein .35s ease both;
+    }
+    .faq-emoji { font-size:1.7rem; line-height:1; flex-shrink:0; }
+    .faq-body  { display:flex; flex-direction:column; gap:2px; }
+    .faq-name  { font-size:.75rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+    .faq-text  { font-size:.95rem; font-weight:600; line-height:1.4; }
+    .score-row {
+      --pc: #7c3aed;
+      display:flex; align-items:center; gap:12px;
+      background:var(--s2); border:1px solid var(--line); border-radius:12px; padding:12px 16px;
+    }
+    .score-row.me { border-color:color-mix(in srgb,var(--pc) 50%,transparent); background:color-mix(in srgb,var(--pc) 8%,var(--s2)); }
+    .rank-medal { font-size:1.4rem; width:28px; text-align:center; }
+    .sr-emoji   { font-size:1.55rem; }
+    .sr-name    { flex:1; font-weight:700; }
+    .sr-pts     { font-size:1.1rem; font-weight:800; color:var(--a2); }
+
+    /* ── toast ── */
+    .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(16px); padding:9px 20px; border-radius:99px; font-weight:700; font-size:.88rem; opacity:0; transition:opacity .2s, transform .2s; z-index:9998; pointer-events:none; white-space:nowrap; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    .t-ok   { background:var(--ok);   color:#fff; }
+    .t-err  { background:var(--fail); color:#fff; }
+    .t-info { background:var(--a);    color:#fff; }
+
+    /* ── confetti ── */
+    .confetti { position:fixed; top:-10px; width:8px; height:14px; border-radius:2px; pointer-events:none; z-index:9997; animation:fall linear forwards; }
+    @keyframes fall { to { transform:translateY(110vh) rotate(720deg); opacity:0; } }
+
+    /* ── shake ── */
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    .shake { animation:shake .33s ease; }
+
+    /* ── misc ── */
+    .sect-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:5px; }
+    .mt { margin-top:14px; }
+    .mt-sm { margin-top:8px; }
+
+    @media (max-width:380px) {
+      .pool-card { width:64px; }
+      .pool-emoji { font-size:1.45rem; }
+      .match-slot { width:62px; min-height:60px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ JOIN ═══════════════════════════════════════════════════════════════ -->
+<div id="screen-join" class="screen active">
+  <div class="card">
+    <span class="logo">🎭</span>
+    <h1 class="center">Who Said That?</h1>
+    <p class="subtitle center">Match everyone's survey answers to the right person</p>
+
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="inp-name" placeholder="e.g. Alice" maxlength="20" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Game URL <span style="font-weight:400;text-transform:none">(from the host)</span></label>
+      <input type="text" id="inp-url" placeholder="Paste the Apps Script URL…">
+    </div>
+    <button class="btn btn-primary" id="btn-join">Join Game →</button>
+    <div class="or">or</div>
+    <button class="btn btn-ghost" id="btn-host">Host a New Game</button>
+    <p class="muted center mt-sm" style="font-size:.73rem">Hosting? Paste the Script URL first, then click above.</p>
+  </div>
+</div>
+
+<!-- ══ SURVEY ══════════════════════════════════════════════════════════════ -->
+<div id="screen-survey" class="screen">
+  <div class="card">
+    <div class="prog-wrap"><div class="prog-fill" id="s-prog"></div></div>
+    <p class="survey-count" id="s-count">Question 1 of 5</p>
+    <p class="survey-q" id="s-question">Loading…</p>
+    <textarea id="s-answer" rows="3" maxlength="200" placeholder="Type your answer…"></textarea>
+    <p class="char-count"><span id="s-chars">0</span>/200</p>
+    <button class="btn btn-primary" id="btn-s-next">Next →</button>
+  </div>
+</div>
+
+<!-- ══ WAITING ═════════════════════════════════════════════════════════════ -->
+<div id="screen-waiting" class="screen">
+  <div class="card center">
+    <div class="spinner"></div>
+    <h2 id="w-title">Waiting for players…</h2>
+    <p class="subtitle" id="w-sub">The host will start the game soon</p>
+    <div class="players-grid" id="w-players"></div>
+    <div id="w-host" class="host-section" style="display:none">
+      <p class="host-badge">🔑 Host Controls</p>
+      <p class="muted" style="font-size:.8rem">Share this link with players:</p>
+      <div class="share-box" id="w-share" onclick="copyShare()"></div>
+      <button class="btn btn-primary mt-sm" id="btn-start">Start Game 🚀</button>
+      <button class="btn btn-danger btn-sm" id="btn-reset">Reset &amp; clear all data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GAME ════════════════════════════════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <div class="game-wrap">
+    <!-- header -->
+    <div class="game-header">
+      <div><div class="round-lbl" id="g-round">Round 1/5</div></div>
+      <div class="timer" id="g-timer">20</div>
+      <div class="my-score">Score: <span id="g-score">0</span></div>
+    </div>
+
+    <!-- question -->
+    <div class="question-banner" id="g-question">…</div>
+
+    <!-- match rows (generated) -->
+    <div>
+      <div class="sect-label">Match each answer to the person who said it</div>
+      <div class="match-list" id="g-match-list"></div>
+    </div>
+
+    <!-- player pool -->
+    <div>
+      <div class="sect-label">Available players — drag to an answer slot</div>
+      <div class="player-pool" id="g-pool"></div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-lock" disabled>
+      Match all players first…
+    </button>
+
+    <div id="g-host-wrap" class="host-section" style="display:none">
+      <p class="host-badge">🔑 Host</p>
+      <button class="btn btn-ghost btn-sm" id="btn-reveal">Reveal Answers 👁</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REVEAL ══════════════════════════════════════════════════════════════ -->
+<div id="screen-reveal" class="screen">
+  <div class="reveal-wrap">
+    <div class="reveal-header">
+      <div class="sect-label" style="text-align:center">The answers were…</div>
+    </div>
+    <div class="reveal-q" id="rv-question">…</div>
+    <div id="rv-rows"></div>
+    <div class="round-pts" id="rv-pts"></div>
+    <div class="all-answers-section" id="rv-all-answers"></div>
+    <div id="rv-host-wrap" style="display:none">
+      <button class="btn btn-primary" id="btn-next">Next Round →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FINAL ═══════════════════════════════════════════════════════════════ -->
+<div id="screen-final" class="screen">
+  <div style="text-align:center; font-size:54px; margin-bottom:10px">🏆</div>
+  <h1 style="margin-bottom:20px">Game Over!</h1>
+  <div class="podium" id="f-scores"></div>
+  <div class="final-all-answers" id="f-all-answers"></div>
+  <button class="btn btn-ghost mt" id="btn-again" style="max-width:260px">Play Again 🔄</button>
+</div>
+
+<!-- ══ SCRIPTS ═════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ─── config ───────────────────────────────────────────────────────────────
+const QS = new URLSearchParams(location.search);
+const CFG = {
+  scriptUrl: QS.get('script') || localStorage.getItem('wst_script') || '',
+  POLL: 2500,
+  TIMER: 60,
+};
+
+// ─── state ────────────────────────────────────────────────────────────────
+const S = {
+  name: '', isHost: false, scriptUrl: CFG.scriptUrl,
+  phase: 'join', questions: [], surveyIdx: 0, surveyAnswers: {},
+  players: [], round: 0, totalRounds: 0,
+  roundData: null,
+  assignments: {},   // { answerIdx: playerName | null }
+  lockedIn: false,
+  myScore: 0,
+  pollId: null, timerId: null, lastHash: '',
+};
+
+// ─── API ──────────────────────────────────────────────────────────────────
+const API = {
+  get: p  => fetch(S.scriptUrl + '?' + new URLSearchParams(p), { redirect: 'follow' }).then(r => r.json()),
+  post: b => fetch(S.scriptUrl, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(b), redirect:'follow' }).then(r => r.json()),
+};
+
+// ─── UI ───────────────────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+
+function showScreen(name) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $('screen-' + name).classList.add('active');
+  S.phase = name;
+}
+
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast t-' + type;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 220); }, 2800);
+}
+
+function shake(id) {
+  const el = $(id);
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+function confetti() {
+  const colors = ['#7c3aed','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444'];
+  for (let i = 0; i < 65; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.cssText = `left:${Math.random()*100}vw;background:${colors[i%colors.length]};animation-duration:${1.1+Math.random()*1.6}s;animation-delay:${Math.random()*.4}s`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }, i * 22);
+  }
+}
+
+function copyShare() {
+  navigator.clipboard.writeText($('w-share').textContent).then(() => toast('Link copied!'));
+}
+
+// ─── drag & drop ──────────────────────────────────────────────────────────
+const DnD = {
+  ghost: null, playerName: null, fromSlot: null, // null = pool, number = slot idx
+  ox: 0, oy: 0,
+
+  init() {
+    document.addEventListener('pointermove', e => this._move(e));
+    document.addEventListener('pointerup',   e => this._up(e));
+  },
+
+  start(e, playerName, fromSlot, origEl) {
+    if (S.lockedIn) return;
+    e.preventDefault();
+    const r = origEl.getBoundingClientRect();
+    this.ox = e.clientX - r.left;
+    this.oy = e.clientY - r.top;
+    this.playerName = playerName;
+    this.fromSlot   = fromSlot;
+
+    const ghost = origEl.cloneNode(true);
+    Object.assign(ghost.style, {
+      position: 'fixed', width: r.width + 'px',
+      left: (e.clientX - this.ox) + 'px', top: (e.clientY - this.oy) + 'px',
+      pointerEvents: 'none', zIndex: '9999',
+      transform: 'rotate(-3deg) scale(1.07)',
+      boxShadow: '0 12px 40px rgba(0,0,0,.55)',
+      opacity: '.92',
+    });
+    document.body.appendChild(ghost);
+    this.ghost = ghost;
+    origEl.classList.add('being-dragged');
+    origEl.setPointerCapture(e.pointerId);
+  },
+
+  _move(e) {
+    if (!this.ghost) return;
+    this.ghost.style.left = (e.clientX - this.ox) + 'px';
+    this.ghost.style.top  = (e.clientY - this.oy) + 'px';
+    $$('.match-slot, .player-pool').forEach(el => {
+      const r = el.getBoundingClientRect();
+      el.classList.toggle('drag-over',
+        e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom);
+    });
+  },
+
+  _up(e) {
+    if (!this.ghost) return;
+    this.ghost.remove(); this.ghost = null;
+    $$('.being-dragged').forEach(el => el.classList.remove('being-dragged'));
+
+    let targetSlot = null;
+    let toPool     = false;
+
+    $$('.match-slot').forEach(slot => {
+      slot.classList.remove('drag-over');
+      const r = slot.getBoundingClientRect();
+      if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
+        targetSlot = +slot.dataset.idx;
+      }
+    });
+
+    const pool = $('g-pool');
+    if (pool) {
+      pool.classList.remove('drag-over');
+      const r = pool.getBoundingClientRect();
+      toPool = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+    }
+
+    const player = this.playerName;
+    const from   = this.fromSlot;
+    this.playerName = this.fromSlot = null;
+
+    if (targetSlot !== null && targetSlot !== from) {
+      const displaced = S.assignments[targetSlot] || null;
+      if (from !== null) {
+        // From a slot → swap: displaced goes to old slot
+        S.assignments[from] = displaced;
+      }
+      // If from pool and slot occupied, displaced is freed back to pool (implicit)
+      S.assignments[targetSlot] = player;
+    } else if (toPool && from !== null) {
+      S.assignments[from] = null;
+    }
+
+    renderAssignments();
+  },
+};
+
+// ─── assignment rendering ─────────────────────────────────────────────────
+function renderAssignments() {
+  if (!S.roundData) return;
+  const assigned = new Set(Object.values(S.assignments).filter(Boolean));
+
+  // Update each match slot
+  $$('.match-slot').forEach(slot => {
+    const idx      = +slot.dataset.idx;
+    const pName    = S.assignments[idx] || null;
+    const player   = pName ? S.players.find(p => p.name === pName) : null;
+
+    if (player) {
+      slot.classList.add('filled');
+      slot.innerHTML = `<div class="mini-card" data-player-name="${player.name}" style="--pc:${player.color}">
+        <div class="mini-emoji">${player.emoji}</div>
+        <div class="mini-name">${player.name}</div>
+      </div>`;
+      const mc = slot.querySelector('.mini-card');
+      mc.addEventListener('pointerdown', e => DnD.start(e, player.name, idx, mc));
+    } else {
+      slot.classList.remove('filled');
+      slot.innerHTML = '<span class="slot-placeholder">?</span>';
+    }
+  });
+
+  // Rebuild pool with unassigned players
+  const pool = $('g-pool');
+  const unassigned = S.players.filter(p => !assigned.has(p.name));
+  if (!unassigned.length) {
+    pool.innerHTML = '';
+    pool.classList.add('empty-hint');
+  } else {
+    pool.classList.remove('empty-hint');
+    pool.innerHTML = unassigned.map(p => `
+      <div class="pool-card" data-player-name="${p.name}" style="--pc:${p.color}">
+        <div class="pool-emoji">${p.emoji}</div>
+        <div class="pool-name">${p.name}</div>
+      </div>`).join('');
+    pool.querySelectorAll('.pool-card').forEach(card => {
+      card.addEventListener('pointerdown', e => DnD.start(e, card.dataset.playerName, null, card));
+    });
+  }
+
+  // Lock-in button state
+  const allDone = S.roundData.answers.every((_, i) => S.assignments[i]);
+  const btn = $('btn-lock');
+  btn.disabled = !allDone;
+  btn.textContent = allDone ? 'Lock In! 🔒' : `Match all players first… (${Object.values(S.assignments).filter(Boolean).length}/${S.roundData.answers.length})`;
+}
+
+// ─── game round render ────────────────────────────────────────────────────
+function renderGameRound(rd, gs) {
+  $('g-round').textContent    = `Round ${gs.round}/${gs.totalRounds}`;
+  $('g-score').textContent    = S.myScore;
+  $('g-question').textContent = rd.questionText || '…';
+
+  // Reset assignments
+  S.assignments = {};
+  rd.answers.forEach((_, i) => { S.assignments[i] = null; });
+  S.lockedIn = false;
+
+  $('btn-lock').disabled    = true;
+  $('btn-lock').textContent = `Match all players first… (0/${rd.answers.length})`;
+  $('g-host-wrap').style.display = S.isHost ? 'block' : 'none';
+
+  // Build match rows
+  $('g-match-list').innerHTML = rd.answers.map((a, i) => `
+    <div class="match-row">
+      <div>
+        <div class="match-num">${i + 1}.</div>
+        <div class="match-text">"${a.text}"</div>
+      </div>
+      <div class="match-slot" data-idx="${i}">
+        <span class="slot-placeholder">?</span>
+      </div>
+    </div>`).join('');
+
+  // Pool starts with all players
+  $('g-pool').classList.remove('empty-hint');
+  $('g-pool').innerHTML = S.players.map(p => `
+    <div class="pool-card" data-player-name="${p.name}" style="--pc:${p.color}">
+      <div class="pool-emoji">${p.emoji}</div>
+      <div class="pool-name">${p.name}</div>
+    </div>`).join('');
+
+  $('g-pool').querySelectorAll('.pool-card').forEach(card => {
+    card.addEventListener('pointerdown', e => DnD.start(e, card.dataset.playerName, null, card));
+  });
+}
+
+// ─── lock in ──────────────────────────────────────────────────────────────
+async function lockIn() {
+  if ($('btn-lock').disabled || S.lockedIn) return;
+  S.lockedIn = true;
+  $('btn-lock').disabled    = true;
+  $('btn-lock').textContent = 'Locked ✓';
+
+  const guesses = Object.entries(S.assignments)
+    .map(([idx, guessed]) => ({ idx: +idx, guessed }))
+    .filter(g => g.guessed);
+
+  try {
+    await API.post({ action: 'guess', round: S.round, guesser: S.name, guesses });
+    toast('Locked in! Waiting for others…', 'info');
+  } catch (_) {
+    toast('Failed to submit — try again', 'err');
+    S.lockedIn = false;
+    $('btn-lock').disabled    = false;
+    $('btn-lock').textContent = 'Lock In! 🔒';
+  }
+}
+
+// ─── reveal render ────────────────────────────────────────────────────────
+function renderReveal(rd, guesses) {
+  $('rv-question').textContent = rd.questionText || '…';
+
+  const myGuesses = guesses.filter(g => g.guesser === S.name);
+  let roundPts = 0;
+
+  $('rv-rows').innerHTML = rd.answers.map((a, i) => {
+    const owner  = S.players.find(p => p.name === a.owner) || { emoji:'❓', name: a.owner };
+    const mine   = myGuesses.find(g => g.idx === i);
+    const isOwn  = a.owner === S.name;
+
+    let verdictHtml = '';
+    if (!mine) {
+      verdictHtml = `<span class="reveal-verdict verdict-fail">no guess</span>`;
+    } else if (isOwn) {
+      verdictHtml = `<span class="reveal-verdict verdict-own">your own ✧</span>`;
+    } else if (mine.correct) {
+      roundPts += mine.points;
+      verdictHtml = `<span class="reveal-verdict verdict-ok">+${mine.points} pts ✓</span>`;
+    } else {
+      verdictHtml = `<span class="reveal-verdict verdict-fail">✗ ${mine.guessed}</span>`;
+    }
+
+    return `<div class="reveal-row" style="animation-delay:${i * 0.08}s">
+      <div class="reveal-answer-text">"${a.text}"</div>
+      <div class="reveal-owner">
+        <span class="reveal-owner-emoji">${owner.emoji}</span>
+        <span>${owner.name}</span>
+      </div>
+      ${verdictHtml}
+    </div>`;
+  }).join('');
+
+  $('rv-pts').textContent = `You scored +${roundPts} pts this round`;
+
+  if (roundPts > 0) {
+    confetti();
+    toast(`Nice! +${roundPts} pts`, 'ok');
+  }
+
+  // Build a player-indexed map from the revealed answers
+  const answerByPlayer = {};
+  rd.answers.forEach(a => { if (a.owner) answerByPlayer[a.owner] = a.text; });
+
+  $('rv-all-answers').innerHTML =
+    `<div class="all-answers-header">What everyone said</div>` +
+    S.players.map((p, i) => {
+      const text = answerByPlayer[p.name] || '(no answer)';
+      return `<div class="all-answer-card" style="animation-delay:${(rd.answers.length * 0.08) + i * 0.07}s">
+        <div class="aac-avatar">${p.emoji}</div>
+        <div class="aac-body">
+          <div class="aac-name">${p.name}</div>
+          <div class="aac-text">"${text}"</div>
+        </div>
+      </div>`;
+    }).join('');
+
+  $('rv-host-wrap').style.display = S.isHost ? 'block' : 'none';
+}
+
+// ─── final scores ─────────────────────────────────────────────────────────
+function renderFinalScores(scores) {
+  const sorted = Object.entries(scores).sort(([,a],[,b]) => b-a);
+  const medals = ['🥇','🥈','🥉'];
+  $('f-scores').innerHTML = sorted.map(([name, pts], i) => {
+    const p = S.players.find(pl => pl.name === name) || { emoji:'🎭', color:'#7c3aed' };
+    return `<div class="score-row${name===S.name?' me':''}" style="--pc:${p.color}">
+      <span class="rank-medal">${medals[i]||'#'+(i+1)}</span>
+      <span class="sr-emoji">${p.emoji}</span>
+      <span class="sr-name">${name}</span>
+      <span class="sr-pts">${pts} pts</span>
+    </div>`;
+  }).join('') || '<p class="muted center">No scores yet</p>';
+  if (sorted[0]?.[0] === S.name) confetti();
+}
+
+function renderAllAnswers(questions) {
+  $('f-all-answers').innerHTML = questions.map((q, qi) => {
+    const cards = q.answers.map((a, ai) => {
+      const player = S.players.find(p => p.name === a.player) || { emoji: '🎭', name: a.player };
+      const delay  = qi * 0.1 + ai * 0.07;
+      return `<div class="faq-answer-card" style="animation-delay:${delay}s">
+        <div class="faq-emoji">${player.emoji}</div>
+        <div class="faq-body">
+          <div class="faq-name">${player.name}</div>
+          <div class="faq-text">"${a.answer}"</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="faq-block">
+      <div class="faq-question">${q.text}</div>
+      ${cards}
+    </div>`;
+  }).join('');
+}
+
+// ─── polling / state machine ──────────────────────────────────────────────
+function startPolling() {
+  stopPolling(); poll();
+  S.pollId = setInterval(poll, CFG.POLL);
+}
+function stopPolling() {
+  if (S.pollId) { clearInterval(S.pollId); S.pollId = null; }
+}
+
+async function poll() {
+  try {
+    const gs   = await API.get({ action: 'state' });
+    if (!gs.ok) return;
+    const hash = JSON.stringify(gs);
+    if (hash === S.lastHash) return;
+    S.lastHash = hash;
+    await handleState(gs);
+  } catch (_) {}
+}
+
+async function handleState(gs) {
+  S.players = gs.players || [];
+  renderBubbles(gs.players, $('w-players'));
+
+  if (gs.phase === 'waiting') {
+    if (S.phase !== 'waiting') showScreen('waiting');
+  }
+
+  else if (gs.phase === 'playing') {
+    if (S.phase !== 'game' || S.round !== gs.round) {
+      S.round = gs.round; S.totalRounds = gs.totalRounds;
+      const rd = await API.get({ action: 'round', n: gs.round });
+      if (!rd.ok) return;
+      S.roundData = rd;
+      showScreen('game');
+      renderGameRound(rd, gs);
+      startTimer(CFG.TIMER);
+    }
+  }
+
+  else if (gs.phase === 'reveal') {
+    if (S.phase !== 'reveal') {
+      stopTimer();
+      const rd  = await API.get({ action: 'round', n: S.round });
+      const gsp = await API.get({ action: 'guesses', n: S.round });
+      const scr = await API.get({ action: 'scores' });
+      if (scr.ok) { S.myScore = scr.scores[S.name] || 0; $('g-score').textContent = S.myScore; }
+      showScreen('reveal');
+      renderReveal(rd, gsp.guesses || []);
+    }
+  }
+
+  else if (gs.phase === 'final') {
+    if (S.phase !== 'final') {
+      stopTimer(); stopPolling();
+      const [scr, all] = await Promise.all([
+        API.get({ action: 'scores' }),
+        API.get({ action: 'allAnswers' }),
+      ]);
+      showScreen('final');
+      renderFinalScores(scr.scores || {});
+      renderAllAnswers(all.questions || []);
+    }
+  }
+}
+
+function renderBubbles(players, container) {
+  if (!container || !players) return;
+  container.innerHTML = players.map(p => `
+    <div class="player-bubble" style="border-color:${p.color}44;background:${p.color}18;">
+      <span>${p.emoji}</span><span>${p.name}</span>
+      ${p.surveyDone ? '<span class="bubble-check">✓</span>' : ''}
+    </div>`).join('');
+  const t = $('w-title');
+  if (t) t.textContent = players.length + ' player' + (players.length!==1?'s':'') + ' joined';
+}
+
+// ─── timer ────────────────────────────────────────────────────────────────
+function startTimer(sec) {
+  stopTimer();
+  let n = sec;
+  const el = $('g-timer');
+  const tick = () => {
+    el.textContent = n;
+    el.classList.toggle('urgent', n <= 5);
+    if (n <= 0) { stopTimer(); toast("Time's up! Lock in fast!", 'err'); }
+    n--;
+  };
+  tick();
+  S.timerId = setInterval(tick, 1000);
+}
+function stopTimer() { if (S.timerId) { clearInterval(S.timerId); S.timerId = null; } }
+
+// ─── survey ───────────────────────────────────────────────────────────────
+function showSurveyQ() {
+  const q     = S.questions[S.surveyIdx];
+  const total = S.questions.length;
+  const cur   = S.surveyIdx + 1;
+  $('s-prog').style.width   = (cur / total * 100) + '%';
+  $('s-count').textContent  = `Question ${cur} of ${total}`;
+  $('s-question').textContent = q.text;
+  $('s-answer').value       = '';
+  $('s-chars').textContent  = '0';
+  $('btn-s-next').textContent = cur === total ? 'Submit ✓' : 'Next →';
+  $('s-answer').focus();
+}
+
+async function finishSurvey() {
+  try {
+    await API.post({ action:'survey', name:S.name, answers:S.surveyAnswers });
+    toast('Answers submitted!');
+    enterWaiting();
+  } catch (_) { toast('Submit failed', 'err'); }
+}
+
+// ─── waiting ──────────────────────────────────────────────────────────────
+function enterWaiting() {
+  showScreen('waiting');
+  $('w-host').style.display = S.isHost ? 'block' : 'none';
+  if (S.isHost) {
+    const url = location.origin + location.pathname + '?script=' + encodeURIComponent(S.scriptUrl);
+    $('w-share').textContent = url;
+    $('w-sub').textContent   = 'Start once everyone has filled the survey (✓)';
+  }
+  startPolling();
+}
+
+// ─── join ─────────────────────────────────────────────────────────────────
+async function doJoin(asHost) {
+  const name = $('inp-name').value.trim();
+  const url  = $('inp-url').value.trim();
+  if (!name) { shake('inp-name'); return; }
+  if (!url)  { shake('inp-url');  return; }
+
+  S.name = name; S.scriptUrl = url;
+  localStorage.setItem('wst_script', url);
+
+  if (asHost) {
+    try { await API.post({ action: 'reset' }); } catch(_) {}
+  }
+
+  let jr;
+  try { jr = await API.post({ action:'join', name }); }
+  catch (_) { toast('Cannot reach that URL — check it', 'err'); return; }
+
+  if (!jr.ok && !jr.alreadyJoined) { toast(jr.error || 'Join failed', 'err'); return; }
+  S.isHost = jr.isHost || false;
+
+  let qr;
+  try { qr = await API.get({ action: 'questions' }); } catch(_) { qr = null; }
+  S.questions = qr?.questions || [];
+
+  if (S.questions.length) {
+    S.surveyIdx = 0; S.surveyAnswers = {};
+    showScreen('survey'); showSurveyQ();
+  } else {
+    enterWaiting();
+  }
+}
+
+// ─── event listeners ──────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  DnD.init();
+  if (CFG.scriptUrl) $('inp-url').value = CFG.scriptUrl;
+
+  $('btn-join').onclick = () => doJoin(false);
+  $('btn-host').onclick = () => doJoin(true);
+
+  $('s-answer').addEventListener('input', function() { $('s-chars').textContent = this.value.length; });
+  $('s-answer').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); surveyNext(); }
+  });
+  $('btn-s-next').onclick = surveyNext;
+  function surveyNext() {
+    const ans = $('s-answer').value.trim();
+    if (!ans) { shake('s-answer'); return; }
+    S.surveyAnswers[S.questions[S.surveyIdx].id] = ans;
+    S.surveyIdx++;
+    if (S.surveyIdx >= S.questions.length) finishSurvey();
+    else showSurveyQ();
+  }
+
+  $('btn-start').onclick = async () => {
+    $('btn-start').disabled = true;
+    const r = await API.post({ action:'start' }).catch(() => null);
+    if (!r?.ok) { toast(r?.error || 'Cannot start', 'err'); $('btn-start').disabled = false; }
+  };
+  $('btn-reset').onclick = async () => {
+    if (!confirm('Reset the game and clear ALL data?')) return;
+    await API.post({ action:'reset' });
+    toast('Game reset'); location.reload();
+  };
+
+  $('btn-lock').onclick   = lockIn;
+  $('btn-reveal').onclick = () => API.post({ action:'reveal' });
+  $('btn-next').onclick   = async () => {
+    $('btn-next').disabled = true;
+    await API.post({ action:'next' });
+    $('btn-next').disabled = false;
+  };
+  $('btn-again').onclick  = () => location.reload();
+});
+</script>
+</body>
+</html>
