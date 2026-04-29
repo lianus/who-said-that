@@ -404,7 +404,7 @@
 const QS = new URLSearchParams(location.search);
 const CFG = {
   scriptUrl: QS.get('script') || localStorage.getItem('wst_script') || '',
-  POLL: 2500,
+  POLL: 5000,
   TIMER: 60,
 };
 
